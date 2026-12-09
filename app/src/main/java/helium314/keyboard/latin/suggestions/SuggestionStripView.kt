@@ -153,10 +153,17 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         }
 
         // toolbar keys setup (no need to hide them any more when locked, because then suggestion strip is gone anyway
+        // Samsung-like: wider spacing and a circle behind each icon
+        val circleKeyLayoutParams = LinearLayout.LayoutParams((64 * resources.displayMetrics.density).toInt(), LinearLayout.LayoutParams.MATCH_PARENT)
         for (key in getEnabledToolbarKeys(context.prefs())) {
             val button = createToolbarKey(context, key)
-            button.layoutParams = toolbarKeyLayoutParams
+            button.layoutParams = LinearLayout.LayoutParams(circleKeyLayoutParams)
             setupKey(button, colors)
+            // faint circle in the icon color, so the theme colors stay as they were
+            button.background = circleBackground(androidx.core.graphics.ColorUtils.setAlphaComponent(colors.get(ColorType.TOOL_BAR_KEY), 0x2E))
+            button.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            val density = resources.displayMetrics.density
+            button.setPadding((23 * density).toInt(), (11 * density).toInt(), (23 * density).toInt(), (11 * density).toInt()) // 18dp icon
             toolbar.addView(button)
         }
         for (pinnedKey in getPinnedToolbarKeys(context.prefs())) {
@@ -536,6 +543,28 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         copy.isActivated = original.isActivated
         setupKey(copy, Settings.getValues().mColors)
         pinnedKeys.addView(copy)
+    }
+
+    private fun circleBackground(color: Int): Drawable {
+        val radius = 16 * resources.displayMetrics.density
+        fun circle(alpha: Int) = object : Drawable() {
+            private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                this.color = color
+                this.alpha = Color.alpha(color) * alpha / 100
+            }
+            override fun draw(canvas: android.graphics.Canvas) {
+                val r = min(radius, min(bounds.width(), bounds.height()) / 2f)
+                canvas.drawCircle(bounds.exactCenterX(), bounds.exactCenterY(), r, paint)
+            }
+            override fun setAlpha(alpha: Int) {}
+            override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
+            @Deprecated("Deprecated in Java")
+            override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+        }
+        return android.graphics.drawable.StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), circle(200))
+            addState(intArrayOf(), circle(100))
+        }
     }
 
     private fun setupKey(view: ImageButton, colors: Colors) {

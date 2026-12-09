@@ -703,6 +703,16 @@ public class LatinIME extends InputMethodService implements
     public void onStartInputView(final EditorInfo editorInfo, final boolean restarting) {
         mHandler.onStartInputView(editorInfo, restarting);
         mStatsUtilsManager.onStartInputView();
+        // hide the system IME navigation bar, we draw our own buttons instead (Android 16+)
+        if (Build.VERSION.SDK_INT >= 36 && getWindow().getWindow() != null) {
+            final android.view.WindowInsetsController controller = getWindow().getWindow().getInsetsController();
+            if (controller != null) controller.hide(android.view.WindowInsets.Type.captionBar());
+        }
+    }
+
+    @Override
+    public void onCustomImeSwitcherButtonRequestedVisible(final boolean visible) {
+        mKeyboardSwitcher.setImeNavBarVisible(visible);
     }
 
     @Override
@@ -1409,13 +1419,9 @@ public class LatinIME extends InputMethodService implements
                 ? currentSettings.mPunctuationSuggestions
                 : SuggestedWords.getEmptyInstance();
         setSuggestedWords(neutralSuggestions);
+        // like Samsung: the toolbar shows whenever there are no suggestions
         if (hasSuggestionStripView() && currentSettings.mAutoShowToolbar) {
-            final int codePointBeforeCursor = mInputLogic.mConnection.getCodePointBeforeCursor();
-            if (mInputLogic.mConnection.hasSelection()
-                    || codePointBeforeCursor == Constants.NOT_A_CODE
-                    || codePointBeforeCursor == Constants.CODE_ENTER) {
-                mSuggestionStripView.setToolbarVisibility(true);
-            }
+            mSuggestionStripView.setToolbarVisibility(true);
         }
     }
 

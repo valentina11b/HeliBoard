@@ -52,5 +52,5 @@
     <fraction name="config_emoji_keyboard_key_label_size">64%p</fraction>
 
     <!-- Clipboard keyboard -->
-    <integer name="config_clipboard_keyboard_col_count">4</integer>
+    <integer name="config_clipboard_keyboard_col_count">6</integer>
 </resources>

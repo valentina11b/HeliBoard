@@ -73,6 +73,9 @@ ICONS = {
     "sound": ("volume", False),
     "vibration": ("device-mobile-vibration", False),
     "transparency": ("droplet-half-2", False),
+    # clipboard header
+    "keyboard": ("keyboard", False),
+    "pin": ("pin", False),
 }
 
 

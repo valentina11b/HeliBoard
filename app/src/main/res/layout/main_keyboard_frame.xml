@@ -95,4 +95,34 @@
             android:layout_gravity="top"
             />
     </helium314.keyboard.latin.KeyboardWrapperView>
+
+    <!-- replaces the system IME navigation bar buttons, see LatinIME.onCustomImeSwitcherButtonRequestedVisible -->
+    <FrameLayout
+        android:id="@+id/ime_nav_bar"
+        android:visibility="gone"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/ime_nav_bar_height">
+        <ImageButton
+            android:id="@+id/ime_nav_switch"
+            android:contentDescription="@string/select_input_method"
+            android:layout_width="72dp"
+            android:layout_height="match_parent"
+            android:layout_gravity="start"
+            android:paddingTop="4dp"
+            android:paddingBottom="10dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ime_switch_voice"
+            android:background="?android:attr/selectableItemBackgroundBorderless" />
+        <ImageButton
+            android:id="@+id/ime_nav_hide"
+            android:contentDescription="@string/space_swipe_hide_keyboard_entry"
+            android:layout_width="72dp"
+            android:layout_height="match_parent"
+            android:layout_gravity="end"
+            android:paddingTop="4dp"
+            android:paddingBottom="10dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/tabler_chevron_down"
+            android:background="?android:attr/selectableItemBackgroundBorderless" />
+    </FrameLayout>
 </LinearLayout>

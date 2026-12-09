@@ -22,6 +22,7 @@ import androidx.core.graphics.BlendModeCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.view.doOnLayout
 import helium314.keyboard.keyboard.KeyboardTheme
 import helium314.keyboard.keyboard.KeyboardTheme.Companion.STYLE_HOLO
 import helium314.keyboard.keyboard.KeycapColors
@@ -357,7 +358,11 @@ class DynamicColors(context: Context, override val themeStyle: String, override 
                     setColor(view.background, POPUP_KEYS_BACKGROUND)
                 else view.background.colorFilter = adjustedBackgroundFilter
             MAIN_BACKGROUND -> {
-                if (keyboardBackground != null) {
+                if (keyboardBackground != null && !backgroundSetupDone && (view.width == 0 || view.height == 0)) {
+                    // not laid out yet (quick settings panel): the image would set the view's size, so add it after layout
+                    view.background.colorFilter = backgroundFilter
+                    view.doOnLayout { setBackground(it, MAIN_BACKGROUND) }
+                } else if (keyboardBackground != null) {
                     if (!backgroundSetupDone) {
                         keyboardBackground = keyboardBackground!!.toBitmap(view.width, view.height).toDrawable(view.context.resources)
                         backgroundSetupDone = true
@@ -543,7 +548,11 @@ class DefaultColors (
             ONE_HANDED_MODE_BUTTON -> setColor(view.background, if (keyboardBackground == null) MAIN_BACKGROUND else STRIP_BACKGROUND)
             MORE_SUGGESTIONS_BACKGROUND -> view.background.colorFilter = backgroundFilter
             MAIN_BACKGROUND -> {
-                if (keyboardBackground != null) {
+                if (keyboardBackground != null && !backgroundSetupDone && (view.width == 0 || view.height == 0)) {
+                    // not laid out yet (quick settings panel): the image would set the view's size, so add it after layout
+                    view.background.colorFilter = backgroundFilter
+                    view.doOnLayout { setBackground(it, MAIN_BACKGROUND) }
+                } else if (keyboardBackground != null) {
                     if (!backgroundSetupDone) {
                         keyboardBackground = keyboardBackground!!.toBitmap(view.width, view.height).toDrawable(view.context.resources)
                         backgroundSetupDone = true
@@ -595,7 +604,11 @@ class AllColors(private val colorMap: EnumMap<ColorType, Int>, override val them
         when (color) {
             ONE_HANDED_MODE_BUTTON -> setColor(view.background, MAIN_BACKGROUND) // button has no separate background color
             MAIN_BACKGROUND -> {
-                if (keyboardBackground != null) {
+                if (keyboardBackground != null && !backgroundSetupDone && (view.width == 0 || view.height == 0)) {
+                    // not laid out yet (quick settings panel): the image would set the view's size, so add it after layout
+                    setColor(view.background, color)
+                    view.doOnLayout { setBackground(it, MAIN_BACKGROUND) }
+                } else if (keyboardBackground != null) {
                     if (!backgroundSetupDone) {
                         keyboardBackground = keyboardBackground!!.toBitmap(view.width, view.height).toDrawable(view.context.resources)
                         backgroundSetupDone = true

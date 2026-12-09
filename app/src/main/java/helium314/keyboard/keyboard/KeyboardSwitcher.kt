@@ -23,6 +23,9 @@ import android.widget.HorizontalScrollView
 import android.widget.Toast
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
+import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
+import helium314.keyboard.latin.common.ColorType
+import helium314.keyboard.latin.common.Constants
 import helium314.keyboard.event.Event
 import helium314.keyboard.keyboard.KeyboardLayoutSet.Companion.KeyboardLayoutSetException
 import helium314.keyboard.keyboard.KeyboardTheme.Companion.getKeyboardTheme
@@ -145,6 +148,7 @@ class KeyboardSwitcher private constructor() {
         inputView.keyboardView.setHardwareAcceleratedDrawingEnabled(isHardwareAcceleratedDrawingEnabled)
         inputView.keyboardView.setKeyboardActionListener(latinIME.mKeyboardActionListener)
         inputView.root.outlineProvider = insetsUpdater
+        setupImeNavBar(inputView)
 
         prefs.registerOnSharedPreferenceChangeListener(inputView.suggestionStripView)
         PointerTracker.switchTo(inputView.keyboardView)
@@ -225,7 +229,9 @@ class KeyboardSwitcher private constructor() {
         }
         val stripContainer = inputView.stripContainer
         val stripHeight = if (stripContainer.isShown) stripContainer.height else 0
-        var visibleTopY = inputHeight - (if (visibleKeyboardView.isShown) visibleKeyboardView.height else 0) - stripHeight
+        val navBar = inputView.mainKeyboardFrame.imeNavBar
+        val navBarHeight = if (navBar.isShown) navBar.height else 0
+        var visibleTopY = inputHeight - (if (visibleKeyboardView.isShown) visibleKeyboardView.height else 0) - stripHeight - navBarHeight
         if (Settings.getValues().mIsFloatingKeyboard)
             visibleTopY = themeContext.resources.displayMetrics.heightPixels
 
@@ -294,6 +300,38 @@ class KeyboardSwitcher private constructor() {
             pendingQuickSettingsPage = null
             showQuickSettings(page)
         }
+    }
+
+    // our own row in place of the system IME navigation bar buttons
+    var imeNavBarVisible = false
+        private set
+
+    fun setImeNavBarVisible(visible: Boolean) {
+        imeNavBarVisible = visible
+        inputView?.let { applyImeNavBarVisibility(it) }
+    }
+
+    // the row covers the nav bar area, so the views above it don't need nav bar padding
+    private fun applyImeNavBarVisibility(inputView: InputViewBinding) {
+        val frame = inputView.mainKeyboardFrame
+        frame.imeNavBar.isVisible = imeNavBarVisible
+        frame.keyboardView.fitsSystemWindows = !imeNavBarVisible
+        if (imeNavBarVisible) frame.keyboardView.setPadding(frame.keyboardView.paddingLeft, frame.keyboardView.paddingTop, frame.keyboardView.paddingRight, 0)
+        inputView.root.requestApplyInsets()
+    }
+
+    private fun setupImeNavBar(inputView: InputViewBinding) {
+        val frame = inputView.mainKeyboardFrame
+        val tint = android.content.res.ColorStateList.valueOf(Settings.getValues().mColors.get(ColorType.TOOL_BAR_KEY))
+        frame.imeNavSwitch.imageTintList = tint
+        frame.imeNavHide.imageTintList = tint
+        frame.imeNavSwitch.setOnClickListener { latinIME.showInputPickerDialog() }
+        frame.imeNavSwitch.setOnLongClickListener {
+            latinIME.mKeyboardActionListener.onCodeInput(KeyCode.VOICE_INPUT, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)
+            true
+        }
+        frame.imeNavHide.setOnClickListener { latinIME.requestHideSelf(0) }
+        applyImeNavBarVisibility(inputView)
     }
 
     // quick settings panel, shown over the keyboard

@@ -13,8 +13,8 @@ android {
         applicationId = "rs.valentina11b.keyboard"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4303
-        versionName = "4.3-tastatura3"
+        versionCode = 4304
+        versionName = "4.3-tastatura4"
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))

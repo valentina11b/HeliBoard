@@ -242,7 +242,7 @@ public final class EmojiPalettesView extends LinearLayout
     private void applyNavBarPadding() {
         final WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(this);
         if (insets == null) return;
-        final int bottom = insets.getSystemWindowInsetBottom();
+        final int bottom = KeyboardSwitcher.getInstance().getImeNavBarVisible() ? 0 : insets.getSystemWindowInsetBottom();
         if (getPaddingBottom() != bottom)
             setPadding(getPaddingLeft(), getPaddingTop(), getPaddingRight(), bottom);
     }

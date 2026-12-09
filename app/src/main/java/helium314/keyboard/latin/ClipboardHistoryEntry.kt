@@ -51,8 +51,8 @@ class ClipboardHistoryEntry(
             val opt = BitmapFactory.Options()
             opt.inJustDecodeBounds = true
             BitmapFactory.decodeFile(path, opt)
-            // reduce size of images larger than the screen, only needs to fit half screen width
-            val scale = opt.outWidth / (imageView.resources.displayMetrics.widthPixels * 2)
+            // the cards are about a third of the screen wide
+            val scale = opt.outWidth / (imageView.resources.displayMetrics.widthPixels / 3)
             opt.inSampleSize = scale
             opt.inJustDecodeBounds = false
             val bitmap = BitmapFactory.decodeFile(path, opt)

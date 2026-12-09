@@ -211,11 +211,19 @@
     <!-- Preferences item for controlling clipboard history retention time -->
     <string name="clipboard_history_retention_time">History retention time</string>
     <!-- Preferences item for showing pinned clipboard items first -->
+    <plurals name="clipboard_retention_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="clipboard_retention_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
     <string name="clipboard_history_pinned_first">Show pinned items on top</string>
     <!-- Preferences item for extending the clipboard history to files (images or others) -->
     <string name="clipboard_history_files">Add images and other files to clipboard history</string>
     <!-- Preferences item for showing recent screenshots in the clipboard view -->
-    <string name="clipboard_show_screenshots">Show recent screenshots</string>
+    <string name="clipboard_show_screenshots">Add screenshots to clipboard</string>
     <!-- Label of the suggestion chip for a new screenshot when its thumbnail can't be loaded -->
     <string name="clipboard_screenshot">Screenshot</string>
     <!-- Description for "clipboard_show_screenshots" option -->

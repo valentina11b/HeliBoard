@@ -716,6 +716,11 @@ private object AppUpgrade {
                 }
             }
         }
+        if (oldVersion <= 4303) { // retention became a list of choices without "no limit"
+            val retention = prefs.getInt(Settings.PREF_CLIPBOARD_HISTORY_RETENTION_TIME, Defaults.PREF_CLIPBOARD_HISTORY_RETENTION_TIME)
+            if (retention !in Defaults.CLIPBOARD_RETENTION_CHOICES)
+                prefs.edit { remove(Settings.PREF_CLIPBOARD_HISTORY_RETENTION_TIME) }
+        }
         upgradeToolbarPrefs(prefs)
         LayoutUtilsCustom.onLayoutFileChanged() // just to be sure
         prefs.edit { putInt(Settings.PREF_VERSION_CODE, BuildConfig.VERSION_CODE) }

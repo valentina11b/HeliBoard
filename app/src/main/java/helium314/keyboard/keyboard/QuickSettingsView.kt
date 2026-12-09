@@ -41,6 +41,10 @@ class QuickSettingsView(context: Context, private val listener: KeyboardActionLi
     var page: String? = null
         set(value) { field = value; render() }
 
+    // the shared background image is as tall as the whole keyboard, it must not make the panel taller
+    override fun getSuggestedMinimumHeight() = 0
+    override fun getSuggestedMinimumWidth() = 0
+
     init {
         themeColors.setBackground(this, ColorType.MAIN_BACKGROUND)
         isClickable = true // don't let touches through to the keyboard below

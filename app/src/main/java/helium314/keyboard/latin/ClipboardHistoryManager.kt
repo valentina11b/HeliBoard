@@ -113,7 +113,26 @@ class ClipboardHistoryManager(
             }
             val isNew = loaded != null && loaded.first.uri != latestScreenshot?.first?.uri
             latestScreenshot = loaded
-            if (isNew) latinIME.showClipboardSuggestionIfIdle()
+            if (!isNew) return@launch
+            importScreenshots()
+            latinIME.showClipboardSuggestionIfIdle()
+        }
+    }
+
+    /** Like Samsung, screenshots become clipboard items: the latest few at first, then each new one. */
+    fun importScreenshots() {
+        if (!latinIME.mSettings.current.mClipboardHistoryEnabled || !RecentScreenshots.isEnabled(latinIME)) return
+        val prefs = latinIME.prefs()
+        GlobalScope.launch(Dispatchers.Main) {
+            val importedUntil = maxOf(prefs.getLong(PREF_SCREENSHOTS_IMPORTED_UNTIL, 0L),
+                System.currentTimeMillis() - latinIME.mSettings.current.mClipboardHistoryRetentionTime * 60 * 1000L)
+            val shots = withContext(Dispatchers.IO) { RecentScreenshots.query(latinIME).filter { it.time > importedUntil } }
+            if (shots.isEmpty()) return@launch
+            prefs.edit().putLong(PREF_SCREENSHOTS_IMPORTED_UNTIL, shots.maxOf { it.time }).apply()
+            shots.reversed().forEach { // oldest first, so the newest ends up on top
+                clipboardDao?.addClipUri(it.time, false, it.uri,
+                    ClipDescription(latinIME.getString(R.string.clipboard_screenshot), arrayOf(it.mimeType)), latinIME)
+            }
         }
     }
 
@@ -218,7 +237,10 @@ class ClipboardHistoryManager(
 
     // We do not want to update history while user is visualizing it, so we check retention only
     // when history is about to be shown
-    fun prepareClipboardHistory() = clipboardDao?.clearOldClips(true)
+    fun prepareClipboardHistory() {
+        clipboardDao?.clearOldClips(true)
+        importScreenshots()
+    }
 
     fun getHistorySize() = clipboardDao?.count() ?: 0
 
@@ -380,6 +402,7 @@ class ClipboardHistoryManager(
         // avoid showing the current suggestion because it has been dismissed or pasted
         private var dontShowCurrentSuggestion: Boolean = false
 
+        private const val PREF_SCREENSHOTS_IMPORTED_UNTIL = "clipboard_screenshots_imported_until"
         const val RECENT_TIME_MILLIS = 3 * 60 * 1000L // 3 minutes (for clipboard suggestions)
 
         private fun maySaveFromUri(uri: Uri?, context: Context): Boolean {
