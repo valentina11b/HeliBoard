@@ -60,6 +60,7 @@ public class KeyboardView extends View {
     private final boolean mMechanicalKeycaps;
     private final float mFaceOffsetY;
     private final float mHintOffsetY;
+    private final float mLabelInsetX; // labels and hints stay this far from the left and right key edges
     private final int mIconBottomInset; // bottom-aligned icons sit at the bottom of the keycap face
     private final float mPressedTravel;
     private final float mKeyTextShadowRadius;
@@ -146,12 +147,14 @@ public class KeyboardView extends View {
             mFaceOffsetY = getResources().getDimension(R.dimen.mechanical_label_offset);
             mPressedTravel = getResources().getDimension(R.dimen.mechanical_keycap_travel);
             mHintOffsetY = getResources().getDimension(R.dimen.mechanical_hint_top);
+            mLabelInsetX = getResources().getDimension(R.dimen.mechanical_label_inset);
             mIconBottomInset = getResources().getDimensionPixelSize(R.dimen.mechanical_keycap_bottom)
                     + (int) (3 * getResources().getDisplayMetrics().density);
         } else {
             mFaceOffsetY = 0f;
             mPressedTravel = 0f;
             mHintOffsetY = 0f;
+            mLabelInsetX = 0f;
             mIconBottomInset = 0;
         }
         mKeyShiftedLetterHintPadding = keyboardViewAttr.getDimension(
@@ -466,6 +469,13 @@ public class KeyboardView extends View {
                     paint.setTextScaleX(ratio);
                 }
             }
+            // shrink any label that would still go past the key edges
+            final float available = paint.getTextAlign() == Align.LEFT
+                    ? keyWidth - mLabelInsetX - labelX
+                    : keyWidth - 2 * mLabelInsetX;
+            final float labelWidth = TypefaceUtils.getStringWidth(label, paint);
+            if (paint.getTextScaleX() == 1f && available > 0 && labelWidth > available)
+                paint.setTextSize(paint.getTextSize() * available / labelWidth);
 
             if (key.isEnabled()) {
                 if (StringUtilsKt.isEmoji(label))
@@ -521,7 +531,7 @@ public class KeyboardView extends View {
                 paint.setTextAlign(Align.LEFT);
                 // shrink hint label before it's off the key
                 // looks bad, but still better than the alternative
-                final float ratio = Math.min(1.0f, (keyWidth - hintX) * 0.95f / TypefaceUtils.getStringWidth(hintLabel, paint));
+                final float ratio = Math.min(1.0f, (keyWidth - mLabelInsetX - hintX) * 0.95f / TypefaceUtils.getStringWidth(hintLabel, paint));
                 final float autoSize = paint.getTextSize() * ratio;
                 paint.setTextSize(autoSize);
             } else if (key.hasShiftedLetterHint()) {
@@ -537,7 +547,8 @@ public class KeyboardView extends View {
                 hintBaseline = -paint.ascent() + mHintOffsetY;
                 hintX = isFunctionalKeyAndRoundedStyle
                         ? keyWidth - hintBaseline
-                        : keyWidth - mKeyHintLetterPadding - Math.max(hintDigitWidth, hintLabelWidth) / 2.0f;
+                        : Math.min(keyWidth - mKeyHintLetterPadding - Math.max(hintDigitWidth, hintLabelWidth) / 2.0f,
+                                keyWidth - mLabelInsetX - hintLabelWidth / 2.0f);
                 paint.setTextAlign(Align.CENTER);
             }
             final float adjustmentY = isFunctionalKeyAndRoundedStyle

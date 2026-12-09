@@ -23,6 +23,8 @@
     <dimen name="mechanical_label_offset">-6dp</dimen>
     <!-- keeps corner hints on the face: side + a little margin -->
     <dimen name="mechanical_hint_padding">9dp</dimen>
+    <!-- labels and hints stay inside the face: side wall, gap and a small margin -->
+    <dimen name="mechanical_label_inset">6dp</dimen>
     <!-- contact shadow under exact-color keycaps, and the lit rim around their face -->
     <dimen name="mechanical_keycap_shadow">1.5dp</dimen>
     <dimen name="mechanical_keycap_rim">1dp</dimen>
