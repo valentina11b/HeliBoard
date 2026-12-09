@@ -29,7 +29,8 @@ object RecentScreenshots {
     private const val TAG = "RecentScreenshots"
     private const val MAX_COUNT = 12
 
-    class Screenshot(val uri: Uri, val mimeType: String)
+    /** [time] is when it was added, in milliseconds. */
+    class Screenshot(val uri: Uri, val mimeType: String, val time: Long)
 
     /** Needs Android 10 for RELATIVE_PATH and loadThumbnail. */
     fun isSupported() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
@@ -50,18 +51,18 @@ object RecentScreenshots {
         && context.prefs().getBoolean(Settings.PREF_CLIPBOARD_SHOW_SCREENSHOTS, Defaults.PREF_CLIPBOARD_SHOW_SCREENSHOTS)
 
     @RequiresApi(Build.VERSION_CODES.Q)
-    fun query(context: Context): List<Screenshot> {
+    fun query(context: Context, maxCount: Int = MAX_COUNT): List<Screenshot> {
         val result = mutableListOf<Screenshot>()
-        val projection = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.MIME_TYPE)
+        val projection = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.MIME_TYPE, MediaStore.Images.Media.DATE_ADDED)
         try {
             context.contentResolver.query(
                 MediaStore.Images.Media.EXTERNAL_CONTENT_URI, projection,
                 "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?", arrayOf("%Screenshots%"),
                 "${MediaStore.Images.Media.DATE_ADDED} DESC"
             )?.use { cursor ->
-                while (cursor.moveToNext() && result.size < MAX_COUNT) {
+                while (cursor.moveToNext() && result.size < maxCount) {
                     val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cursor.getLong(0))
-                    result.add(Screenshot(uri, cursor.getString(1) ?: "image/png"))
+                    result.add(Screenshot(uri, cursor.getString(1) ?: "image/png", cursor.getLong(2) * 1000))
                 }
             }
         } catch (e: Exception) {

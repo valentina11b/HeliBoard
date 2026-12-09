@@ -216,6 +216,8 @@
     <string name="clipboard_history_files">Add images and other files to clipboard history</string>
     <!-- Preferences item for showing recent screenshots in the clipboard view -->
     <string name="clipboard_show_screenshots">Show recent screenshots</string>
+    <!-- Label of the suggestion chip for a new screenshot when its thumbnail can't be loaded -->
+    <string name="clipboard_screenshot">Screenshot</string>
     <!-- Description for "clipboard_show_screenshots" option -->
     <string name="clipboard_show_screenshots_summary">Needs access to your photos</string>
     <!-- Preferences item for selecting maximum combined size of clipboard history files -->

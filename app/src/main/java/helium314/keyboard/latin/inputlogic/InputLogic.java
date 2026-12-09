@@ -458,6 +458,10 @@ public final class InputLogic {
         return true;
     }
 
+    public boolean isComposingWord() {
+        return mWordComposer.isComposingWord();
+    }
+
     public boolean moveCursorByAndReturnIfInsideComposingWord(int distance) {
         return mWordComposer.moveCursorByAndReturnIfInsideComposingWord(distance);
     }

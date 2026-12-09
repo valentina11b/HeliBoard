@@ -1385,6 +1385,12 @@ public class LatinIME extends InputMethodService implements
         return false;
     }
 
+    /** Shows a newly copied clip or screenshot right away, unless the user is typing a word. */
+    public void showClipboardSuggestionIfIdle() {
+        if (!isInputViewShown() || mInputLogic.isComposingWord()) return;
+        tryShowClipboardSuggestion();
+    }
+
     // This will first try showing a clipboard suggestion. On success, the toolbar will be hidden
     // if the "Auto hide toolbar" is enabled. Otherwise, an empty suggestion strip (if prediction
     // is enabled) or punctuation suggestions (if it's disabled) will be set.
