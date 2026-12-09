@@ -1,29 +1,36 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.settings.preferences
 
-import android.app.Activity
 import android.content.Context
-import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import helium314.keyboard.keyboard.KeyboardSwitcher
+import helium314.keyboard.keyboard.KeyboardTheme
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.FileUtils
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
-import helium314.keyboard.latin.utils.IntentUtils
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.getActivity
 import helium314.keyboard.latin.utils.prefs
@@ -33,6 +40,7 @@ import helium314.keyboard.settings.dialogs.ConfirmationDialog
 import helium314.keyboard.settings.dialogs.InfoDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun BackgroundImagePref(setting: Setting, isLandscape: Boolean) {
@@ -41,7 +49,7 @@ fun BackgroundImagePref(setting: Setting, isLandscape: Boolean) {
     var showErrorDialog by rememberSaveable { mutableStateOf(false) }
     var isNight by rememberSaveable { mutableStateOf(false) }
     val ctx = LocalContext.current
-    fun getFile() = Settings.getCustomBackgroundFile(ctx, isNight, isLandscape)
+    fun getFile() = Settings.getCustomBackgroundFile(ctx, KeyboardTheme.getThemeName(ctx.prefs(), isNight), isLandscape)
     val b = (ctx.getActivity() as? SettingsActivity)?.prefChanged?.collectAsState()
     if ((b?.value ?: 0) < 0) // necessary to reload dayNightPref
         Log.v("irrelevant", "stupid way to trigger recomposition on preference change")
@@ -49,18 +57,16 @@ fun BackgroundImagePref(setting: Setting, isLandscape: Boolean) {
     if (!dayNightPref)
         isNight = false
     val scope = rememberCoroutineScope { Dispatchers.IO }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
-        val uri = result.data?.data ?: return@rememberLauncherForActivityResult
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
         showSelectionDialog = false
         showDayNightDialog = false
         scope.launch(Dispatchers.IO) {
-            if (!setBackgroundImage(ctx, uri, isNight, isLandscape))
+            if (!setBackgroundImage(ctx, uri, KeyboardTheme.getThemeName(ctx.prefs(), isNight), isLandscape))
                 showErrorDialog = true
         }
     }
-    val intent = IntentUtils.getResolvableTypeIntent(ctx, "image/*")
-        .setAction(Intent.ACTION_OPEN_DOCUMENT)
+    val intent = imageOnlyRequest
     Preference(
         name = setting.title,
         onClick = {
@@ -114,8 +120,53 @@ fun BackgroundImagePref(setting: Setting, isLandscape: Boolean) {
     }
 }
 
-private fun setBackgroundImage(ctx: Context, uri: Uri, isNight: Boolean, isLandscape: Boolean): Boolean {
-    val imageFile = Settings.getCustomBackgroundFile(ctx, isNight, isLandscape)
+/** Background image of the color theme [themeName], set for both orientations. */
+@Composable
+fun BackgroundImageRow(themeName: String, onChanged: () -> Unit) {
+    val ctx = LocalContext.current
+    var hasImage by remember { mutableStateOf(Settings.getCustomBackgroundFile(ctx, themeName, false).exists()) }
+    var showErrorDialog by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    fun changed() {
+        hasImage = Settings.getCustomBackgroundFile(ctx, themeName, false).exists()
+        onChanged()
+    }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            // a separate landscape image would no longer match
+            Settings.getCustomBackgroundFile(ctx, themeName, true).delete()
+            if (!withContext(Dispatchers.IO) { setBackgroundImage(ctx, uri, themeName, false) })
+                showErrorDialog = true
+            changed()
+        }
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp)
+    ) {
+        Text(stringResource(R.string.background_image), Modifier.weight(1f))
+        if (hasImage)
+            TextButton(onClick = {
+                Settings.getCustomBackgroundFile(ctx, themeName, false).delete()
+                Settings.getCustomBackgroundFile(ctx, themeName, true).delete()
+                Settings.clearCachedBackgroundImages()
+                KeyboardSwitcher.getInstance().setThemeNeedsReload()
+                changed()
+            }) { Text(stringResource(R.string.delete)) }
+        TextButton(onClick = {
+            launcher.launch(imageOnlyRequest)
+        }) { Text(stringResource(R.string.choose_image)) }
+    }
+    if (showErrorDialog)
+        InfoDialog(stringResource(R.string.file_read_error)) { showErrorDialog = false }
+}
+
+/** Opens the system photo picker (gallery) instead of the file browser. */
+val imageOnlyRequest = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+
+private fun setBackgroundImage(ctx: Context, uri: Uri, themeName: String, isLandscape: Boolean): Boolean {
+    val imageFile = Settings.getCustomBackgroundFile(ctx, themeName, isLandscape)
     FileUtils.copyContentUriToNewFile(uri, ctx, imageFile)
     KeyboardSwitcher.getInstance().setThemeNeedsReload()
     try {

@@ -31,6 +31,7 @@ import helium314.keyboard.latin.R;
 import helium314.keyboard.latin.RichInputMethodManager;
 import helium314.keyboard.latin.RichInputMethodSubtype;
 import helium314.keyboard.latin.common.StringUtils;
+import helium314.keyboard.latin.common.StringUtilsKt;
 import helium314.keyboard.latin.suggestions.PunctuationSuggestions;
 import helium314.keyboard.latin.utils.DeviceProtectedUtils;
 import helium314.keyboard.latin.utils.FoldableUtils;
@@ -222,7 +223,7 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     private final ReentrantLock mSettingsValuesLock = new ReentrantLock();
 
     // static cache for background images to avoid potentially slow reload on every settings reload
-    private final static Drawable[] sCachedBackgroundImages = new Drawable[4];
+    private final static java.util.HashMap<String, Drawable> sCachedBackgroundImages = new java.util.HashMap<>();
 
     private static final Settings sInstance = new Settings();
 
@@ -503,29 +504,43 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
             && mPrefs.getBoolean(PREF_SHOW_ONLY_TOOLBAR_WITH_HARDWARE_KEYBOARD, Defaults.PREF_SHOW_ONLY_TOOLBAR_WITH_HARDWARE_KEYBOARD);
     }
 
-    @Nullable public static Drawable readUserBackgroundImage(final Context context, final boolean night) {
+    @Nullable public static Drawable readUserBackgroundImage(final Context context, final String themeName) {
         final boolean landscape = context.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-        final int index = (night ? 1 : 0) + (landscape ? 2 : 0);
-        if (sCachedBackgroundImages[index] != null) return sCachedBackgroundImages[index];
+        final String key = themeName + (landscape ? "_landscape" : "");
+        if (sCachedBackgroundImages.containsKey(key)) return sCachedBackgroundImages.get(key);
 
-        File image = getCustomBackgroundFile(context, night, landscape);
+        File image = getCustomBackgroundFile(context, themeName, landscape);
         if (!image.isFile() && landscape)
-            image = getCustomBackgroundFile(context, night, false); // fall back to portrait image for historic reasons
-        if (!image.isFile()) return null;
-        try {
-            sCachedBackgroundImages[index] = new BitmapDrawable(context.getResources(), BitmapFactory.decodeFile(image.getAbsolutePath()));
-            return sCachedBackgroundImages[index];
-        } catch (Exception e) {
-            return null;
+            image = getCustomBackgroundFile(context, themeName, false); // fall back to portrait image
+        Drawable drawable = null;
+        if (image.isFile()) {
+            try {
+                drawable = new BitmapDrawable(context.getResources(), BitmapFactory.decodeFile(image.getAbsolutePath()));
+            } catch (Exception ignored) { }
         }
+        sCachedBackgroundImages.put(key, drawable);
+        return drawable;
     }
 
-    public static File getCustomBackgroundFile(final Context context, final boolean night, final boolean landscape) {
-        return new File(DeviceProtectedUtils.getFilesDir(context), "custom_background_image" + (landscape ? "_landscape" : "") + (night ? "_night" : ""));
+    /** Each color theme has its own background image. */
+    public static File getCustomBackgroundFile(final Context context, final String themeName, final boolean landscape) {
+        final String name = themeName.isEmpty() ? "_" : StringUtilsKt.encodeBase36(themeName);
+        return new File(DeviceProtectedUtils.getFilesDir(context), "custom_background_image_theme_" + name + (landscape ? "_landscape" : ""));
+    }
+
+    /** Moves the background images along when a color theme is renamed, or deletes them if [to] is null. */
+    public static void moveBackgroundImages(final Context context, final String from, @Nullable final String to) {
+        for (final boolean landscape : new boolean[] { false, true }) {
+            final File file = getCustomBackgroundFile(context, from, landscape);
+            if (!file.exists()) continue;
+            if (to == null) file.delete();
+            else file.renameTo(getCustomBackgroundFile(context, to, landscape));
+        }
+        clearCachedBackgroundImages();
     }
 
     public static void clearCachedBackgroundImages() {
-        Arrays.fill(sCachedBackgroundImages, null);
+        sCachedBackgroundImages.clear();
     }
 
     public static Context getDayNightContext(final Context context, final boolean wantNight) {

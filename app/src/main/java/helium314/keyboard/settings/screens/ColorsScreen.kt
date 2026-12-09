@@ -30,7 +30,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,12 +58,15 @@ import helium314.keyboard.latin.utils.getActivity
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.latin.utils.CloseIcon
 import helium314.keyboard.latin.utils.IntentUtils
+import helium314.keyboard.settings.KeyboardPreview
 import helium314.keyboard.settings.SearchScreen
+import helium314.keyboard.settings.preferences.BackgroundImageRow
 import helium314.keyboard.settings.SettingsActivity
 import helium314.keyboard.latin.utils.Theme
 import helium314.keyboard.settings.contentTextDirectionStyle
 import helium314.keyboard.settings.dialogs.ColorPickerDialog
 import helium314.keyboard.latin.utils.previewDark
+import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -121,6 +126,7 @@ fun ColorsScreen(
     fun ColorSetting.displayColor() = if (auto == true) KeyboardTheme.determineUserColor(userColors, ctx, name, isNight)
         else color ?: KeyboardTheme.determineUserColor(userColors, ctx, name, isNight)
 
+    var backgroundVersion by remember { mutableIntStateOf(0) }
     var chosenColorString: String by rememberSaveable { mutableStateOf("") }
     val chosenColor = runCatching { Json.decodeFromString<ColorSetting?>(chosenColorString) }.getOrNull()
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -137,6 +143,7 @@ fun ColorsScreen(
                 onValueChange = {
                     nameValid = KeyboardTheme.renameUserColors(newThemeName.text, it.text, prefs)
                     if (nameValid) {
+                        if (it.text != newThemeName.text) Settings.moveBackgroundImages(ctx, newThemeName.text, it.text)
                         newThemeName = it
                         SettingsActivity.forceTheme = newThemeName.text
                     }
@@ -165,6 +172,14 @@ fun ColorsScreen(
             },
         ),
         onClickBack = onClickBack,
+        header = {
+            KeyboardPreview(
+                version = listOf(b?.value, newThemeName.text, lifecycleState, backgroundVersion),
+                height = 230.dp,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+            BackgroundImageRow(newThemeName.text) { backgroundVersion++ }
+        },
         filteredItems = { search ->
             val result = shownColors.filter { color ->
                 color.displayName.split(" ", "_").any { it.startsWith(search, true) }
@@ -214,27 +229,56 @@ fun ColorsScreen(
         }
     )
     if (chosenColor != null) {
-        val oldAllColors = KeyboardTheme.readUserAllColors(prefs, newThemeName.text, null)
-        ColorPickerDialog(
-            onDismissRequest = { chosenColorString = "" },
-            initialColor = chosenColor.displayColor(),
-            title = chosenColor.displayName,
-            showDefault = moreColors == 2 && oldAllColors.contains(ColorType.valueOf(chosenColor.name)),
-            onDefault = {
-                // clear the color
-                oldAllColors.remove(ColorType.valueOf(chosenColor.name))
-                KeyboardTheme.writeUserAllColors(prefs, newThemeName.text, oldAllColors)
-            }
-        ) { color ->
+        // colors are saved while dragging so the preview shows them, and restored if the dialog is cancelled
+        val initialColor = remember(chosenColorString) { chosenColor.displayColor() }
+        val savedAllColors = remember(chosenColorString) { KeyboardTheme.readUserAllColors(prefs, newThemeName.text, null) }
+        val savedUserColors = remember(chosenColorString) { KeyboardTheme.readUserColors(prefs, newThemeName.text) }
+        var done by remember(chosenColorString) { mutableStateOf(false) }
+        var liveColor by remember(chosenColorString) { mutableStateOf<Int?>(null) }
+        fun writeColor(color: Int) {
             if (moreColors == 2) {
-                oldAllColors[ColorType.valueOf(chosenColor.name)] = color
-                KeyboardTheme.writeUserAllColors(prefs, newThemeName.text, oldAllColors)
+                val allColors = java.util.EnumMap(savedAllColors)
+                allColors[ColorType.valueOf(chosenColor.name)] = color
+                KeyboardTheme.writeUserAllColors(prefs, newThemeName.text, allColors)
             } else {
-                val oldUserColors = KeyboardTheme.readUserColors(prefs, newThemeName.text)
-                val newUserColors = (oldUserColors + ColorSetting(chosenColor.name, false, color))
+                val newUserColors = (savedUserColors + ColorSetting(chosenColor.name, false, color))
                     .reversed().distinctBy { it.displayName }
                 KeyboardTheme.writeUserColors(prefs, newThemeName.text, newUserColors)
             }
+        }
+        LaunchedEffect(liveColor) {
+            val color = liveColor ?: return@LaunchedEffect
+            delay(100)
+            if (!done) writeColor(color)
+        }
+        ColorPickerDialog(
+            onDismissRequest = {
+                if (!done && liveColor != null) {
+                    if (moreColors == 2) KeyboardTheme.writeUserAllColors(prefs, newThemeName.text, savedAllColors)
+                    else KeyboardTheme.writeUserColors(prefs, newThemeName.text, savedUserColors)
+                }
+                done = true
+                chosenColorString = ""
+            },
+            initialColor = initialColor,
+            title = chosenColor.displayName,
+            showDefault = moreColors == 2 && savedAllColors.contains(ColorType.valueOf(chosenColor.name)),
+            onDefault = {
+                done = true
+                // clear the color
+                val allColors = java.util.EnumMap(savedAllColors)
+                allColors.remove(ColorType.valueOf(chosenColor.name))
+                KeyboardTheme.writeUserAllColors(prefs, newThemeName.text, allColors)
+            },
+            onColorChanged = { if (it != initialColor || liveColor != null) liveColor = it },
+            preview = { KeyboardPreview(b?.value, 130.dp, Modifier.padding(bottom = 8.dp)) },
+            backgroundImage = remember(chosenColorString) {
+                Settings.getCustomBackgroundFile(ctx, newThemeName.text, false).takeIf { it.exists() }
+                    ?.let { android.graphics.BitmapFactory.decodeFile(it.absolutePath) }
+            },
+        ) { color ->
+            done = true
+            writeColor(color)
         }
     }
 }

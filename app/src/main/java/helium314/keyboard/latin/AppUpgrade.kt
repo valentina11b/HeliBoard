@@ -721,6 +721,19 @@ private object AppUpgrade {
             if (retention !in Defaults.CLIPBOARD_RETENTION_CHOICES)
                 prefs.edit { remove(Settings.PREF_CLIPBOARD_HISTORY_RETENTION_TIME) }
         }
+        if (oldVersion <= 4304) { // background images belong to a color theme instead of day / night
+            val dir = DeviceProtectedUtils.getFilesDir(context)
+            for (night in listOf(false, true)) {
+                val theme = KeyboardTheme.getThemeName(prefs, night)
+                for (landscape in listOf(false, true)) {
+                    val old = File(dir, "custom_background_image" + (if (landscape) "_landscape" else "") + (if (night) "_night" else ""))
+                    val new = Settings.getCustomBackgroundFile(context, theme, landscape)
+                    if (old.exists() && !new.exists()) old.copyTo(new)
+                }
+            }
+            for (name in listOf("", "_night", "_landscape", "_landscape_night"))
+                File(dir, "custom_background_image$name").delete()
+        }
         upgradeToolbarPrefs(prefs)
         LayoutUtilsCustom.onLayoutFileChanged() // just to be sure
         prefs.edit { putInt(Settings.PREF_VERSION_CODE, BuildConfig.VERSION_CODE) }

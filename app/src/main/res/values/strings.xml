@@ -585,6 +585,11 @@ language, hence "No language". -->
     <string name="layout_clip_bottom_row_with_action" tools:keep="@string/layout_clip_bottom_row_with_action">Clipboard bottom row with action key</string>
     <!-- Title for customizing background image -->
     <string name="customize_background_image">Set background image</string>
+    <string name="background_image">Background image</string>
+    <string name="choose_image">Choose</string>
+    <string name="color_source_wheel">Wheel</string>
+    <string name="color_source_background">Background</string>
+    <string name="color_source_image">Image</string>
     <!-- Title for customizing background image in landscape mode -->
     <string name="customize_background_image_landscape">Set background image (landscape)</string>
     <!-- Description for customize_background_image_landscape -->

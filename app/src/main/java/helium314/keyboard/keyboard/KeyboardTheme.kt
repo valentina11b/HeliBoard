@@ -157,20 +157,23 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         @JvmStatic
         fun getColorsForCurrentTheme(context: Context): Colors {
             val prefs = context.prefs()
-            val isNight = SettingsActivity.forceNight
-                ?: (ResourceUtils.isNight(context.resources) && prefs.getBoolean(Settings.PREF_THEME_DAY_NIGHT, Defaults.PREF_THEME_DAY_NIGHT))
-            val themeName = SettingsActivity.forceTheme ?: if (isNight)
-                prefs.getString(Settings.PREF_THEME_COLORS_NIGHT, Defaults.PREF_THEME_COLORS_NIGHT)
-            else
-                prefs.getString(Settings.PREF_THEME_COLORS, Defaults.PREF_THEME_COLORS)
             val themeStyle = prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE)
-
-            return getThemeColors(themeName!!, themeStyle!!, context, prefs, isNight)
+            return getThemeColors(getCurrentThemeName(context), themeStyle!!, context, prefs, isCurrentlyNight(context))
         }
+
+        private fun isCurrentlyNight(context: Context) = SettingsActivity.forceNight
+            ?: (ResourceUtils.isNight(context.resources) && context.prefs().getBoolean(Settings.PREF_THEME_DAY_NIGHT, Defaults.PREF_THEME_DAY_NIGHT))
+
+        /** Name of the color theme the keyboard uses now, including the one forced by the colors screen. */
+        fun getCurrentThemeName(context: Context): String = SettingsActivity.forceTheme ?: getThemeName(context.prefs(), isCurrentlyNight(context))
+
+        fun getThemeName(prefs: SharedPreferences, night: Boolean): String =
+            if (night) prefs.getString(Settings.PREF_THEME_COLORS_NIGHT, Defaults.PREF_THEME_COLORS_NIGHT)!!
+            else prefs.getString(Settings.PREF_THEME_COLORS, Defaults.PREF_THEME_COLORS)!!
 
         private fun getThemeColors(themeName: String, themeStyle: String, context: Context, prefs: SharedPreferences, isNight: Boolean): Colors {
             val hasBorders = hasKeyBorders(prefs)
-            val backgroundImage = Settings.readUserBackgroundImage(context, isNight)
+            val backgroundImage = Settings.readUserBackgroundImage(context, themeName)
             return when (themeName) {
                 THEME_DYNAMIC -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) DynamicColors(context, themeStyle, hasBorders, backgroundImage)

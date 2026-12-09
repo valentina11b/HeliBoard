@@ -120,6 +120,7 @@ fun <T: Any?> SearchScreen(
     icon: @Composable (() -> Unit)? = null,
     menu: List<Pair<String, () -> Unit>>? = null,
     content: @Composable (ColumnScope.() -> Unit)? = null,
+    header: @Composable (ColumnScope.() -> Unit)? = null, // stays above the list when scrolling
 ) {
     // searchText and showSearch should have the same remember or rememberSaveable
     // saveable survives orientation changes and switching between screens, but shows the
@@ -190,6 +191,7 @@ fun <T: Any?> SearchScreen(
                     )
                 }
             }
+            header?.invoke(this)
             CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.bodyLarge) {
                 if (searchText.text.isBlank() && content != null) {
                     Column {

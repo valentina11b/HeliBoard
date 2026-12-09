@@ -246,6 +246,7 @@ private fun ColorItemRow(onDismissRequest: () -> Unit, item: String, isSelected:
                             remove(Settings.PREF_USER_MORE_COLORS_PREFIX + item)
                             if (isSelected) remove(prefKey)
                         }
+                        Settings.moveBackgroundImages(ctx, item, null)
                         KeyboardSwitcher.getInstance().setThemeNeedsReload()
                     }
                 )
