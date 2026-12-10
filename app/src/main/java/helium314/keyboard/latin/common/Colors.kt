@@ -367,7 +367,7 @@ class DynamicColors(context: Context, override val themeStyle: String, override 
                         keyboardBackground = keyboardBackground!!.toBitmap(view.width, view.height).toDrawable(view.context.resources)
                         backgroundSetupDone = true
                     }
-                    view.background = keyboardBackground
+                    view.background = keyboardBackground!!.constantState?.newDrawable(view.resources) ?: keyboardBackground // own copy, bounds are per drawable
                 } else {
                     view.background.colorFilter = backgroundFilter
                 }
@@ -557,7 +557,7 @@ class DefaultColors (
                         keyboardBackground = keyboardBackground!!.toBitmap(view.width, view.height).toDrawable(view.context.resources)
                         backgroundSetupDone = true
                     }
-                    view.background = keyboardBackground
+                    view.background = keyboardBackground!!.constantState?.newDrawable(view.resources) ?: keyboardBackground // own copy, bounds are per drawable
                 } else {
                     view.background.colorFilter = backgroundFilter
                 }
@@ -613,7 +613,7 @@ class AllColors(private val colorMap: EnumMap<ColorType, Int>, override val them
                         keyboardBackground = keyboardBackground!!.toBitmap(view.width, view.height).toDrawable(view.context.resources)
                         backgroundSetupDone = true
                     }
-                    view.background = keyboardBackground
+                    view.background = keyboardBackground!!.constantState?.newDrawable(view.resources) ?: keyboardBackground // own copy, bounds are per drawable
                 } else {
                     setColor(view.background, color)
                 }

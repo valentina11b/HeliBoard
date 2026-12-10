@@ -54,6 +54,8 @@ import helium314.keyboard.latin.utils.withHtmlLink
 import helium314.keyboard.latin.utils.DeleteButton
 import helium314.keyboard.latin.utils.EditButton
 import helium314.keyboard.settings.Setting
+import helium314.keyboard.settings.readSharedTheme
+import helium314.keyboard.settings.saveLoadedBackground
 import helium314.keyboard.settings.SettingsActivity
 import helium314.keyboard.settings.SettingsDestination
 import helium314.keyboard.latin.utils.Theme
@@ -133,7 +135,7 @@ fun ColorThemePickerDialog(
         ctx.getActivity()?.contentResolver?.openInputStream(uri)?.use {
             val text = it.reader().readText()
             // theme not added when done without coroutine (maybe prefs listener is not yet registered?)
-            scope.launch { errorDialog = !loadColorString(text, prefs) }
+            scope.launch { errorDialog = !loadThemeFile(ctx, text, prefs) }
         }
     }
     if (showLoadDialog) {
@@ -158,7 +160,7 @@ fun ColorThemePickerDialog(
                 val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val clip = cm.primaryClip?.takeIf { it.itemCount > 0 } ?: return@ConfirmationDialog
                 val text = clip.getItemAt(0).text
-                errorDialog = !loadColorString(text.toString(), prefs)
+                errorDialog = !loadThemeFile(ctx, text.toString(), prefs)
             },
             neutralButtonText = stringResource(R.string.paste)
         )
@@ -254,14 +256,23 @@ private fun ColorItemRow(onDismissRequest: () -> Unit, item: String, isSelected:
     }
 }
 
-// returns whether the string was successfully deserialized and stored in prefs
-private fun loadColorString(colorString: String, prefs: SharedPreferences): Boolean {
+// loads a theme file with background image, or a colors-only one
+private fun loadThemeFile(ctx: Context, content: String, prefs: SharedPreferences): Boolean {
+    val (colors, image) = readSharedTheme(content) ?: (content to null)
+    val themeName = loadColorString(colors, prefs) ?: return false
+    if (image != null) saveLoadedBackground(ctx, themeName, image)
+    return true
+}
+
+// returns the name of the new theme, or null if the string could not be deserialized
+private fun loadColorString(colorString: String, prefs: SharedPreferences): String? {
     try {
         val that = Json.decodeFromString<SaveThoseColors>(colorString)
         val themeName = KeyboardTheme.getUnusedThemeName(that.name ?: "imported colors", prefs)
         val colors = that.colors.map { ColorSetting(it.key, it.value.second, it.value.first) }
         KeyboardTheme.writeUserColors(prefs, themeName, colors)
         KeyboardTheme.writeUserMoreColors(prefs, themeName, that.moreColors)
+        return themeName
     } catch (_: SerializationException) {
         try {
             val allColorsStringMap = Json.decodeFromString<Map<String, Int>>(colorString)
@@ -278,11 +289,11 @@ private fun loadColorString(colorString: String, prefs: SharedPreferences): Bool
             themeName = KeyboardTheme.getUnusedThemeName(themeName, prefs)
             KeyboardTheme.writeUserAllColors(prefs, themeName, allColors)
             KeyboardTheme.writeUserMoreColors(prefs, themeName, 2)
+            return themeName
         } catch (_: SerializationException) {
-            return false
+            return null
         }
     }
-    return true
 }
 
 @Preview

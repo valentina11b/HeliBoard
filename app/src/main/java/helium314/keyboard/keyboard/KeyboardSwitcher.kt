@@ -418,6 +418,9 @@ class KeyboardSwitcher private constructor() {
     }
 
     fun onHideWindow() {
+        // next time the keyboard opens on the keys, not on quick settings
+        pendingQuickSettingsPage = null
+        hideQuickSettings()
         inputView?.keyboardView?.onHideWindow()
     }
 

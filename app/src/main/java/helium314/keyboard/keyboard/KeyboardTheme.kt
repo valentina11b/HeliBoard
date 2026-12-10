@@ -466,7 +466,7 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             return "$initialName$i"
         }
 
-        private fun getExistingThemeNames(prefs: SharedPreferences) =
+        fun getExistingThemeNames(prefs: SharedPreferences) =
             prefs.all.keys.mapNotNull {
                 when {
                     it.startsWith(Settings.PREF_USER_COLORS_PREFIX) -> it.substringAfter(Settings.PREF_USER_COLORS_PREFIX)

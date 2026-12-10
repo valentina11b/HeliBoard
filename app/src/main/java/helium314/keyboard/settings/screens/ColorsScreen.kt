@@ -60,6 +60,8 @@ import helium314.keyboard.latin.utils.CloseIcon
 import helium314.keyboard.latin.utils.IntentUtils
 import helium314.keyboard.settings.KeyboardPreview
 import helium314.keyboard.settings.SearchScreen
+import helium314.keyboard.settings.shareTheme
+import helium314.keyboard.settings.themeFileContent
 import helium314.keyboard.settings.preferences.BackgroundImageRow
 import helium314.keyboard.settings.SettingsActivity
 import helium314.keyboard.latin.utils.Theme
@@ -132,7 +134,9 @@ fun ColorsScreen(
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
         val uri = result.data?.data ?: return@rememberLauncherForActivityResult
-        ctx.getActivity()?.contentResolver?.openOutputStream(uri)?.writer()?.use { it.write(getColorString(prefs, newThemeName.text)) }
+        ctx.getActivity()?.contentResolver?.openOutputStream(uri)?.writer()?.use {
+            it.write(themeFileContent(ctx, newThemeName.text, getColorString(prefs, newThemeName.text)))
+        }
     }
     SearchScreen(
         title = {
@@ -165,6 +169,9 @@ fun ColorsScreen(
                     .setAction(Intent.ACTION_CREATE_DOCUMENT)
                     .putExtra(Intent.EXTRA_TITLE,"${newThemeName.text}.json")
                 saveLauncher.launch(intent)
+            },
+            stringResource(R.string.share_theme) to {
+                shareTheme(ctx, newThemeName.text, getColorString(prefs, newThemeName.text))
             },
             stringResource(R.string.copy_to_clipboard) to {
                 val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

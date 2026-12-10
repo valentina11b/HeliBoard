@@ -6,4 +6,7 @@
     <files-path
         name="screenshots"
         path="screenshots/"/>
+    <files-path
+        name="shared_themes"
+        path="shared_themes/"/>
 </paths>

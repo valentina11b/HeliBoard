@@ -45,8 +45,25 @@ class QuickSettingsView(context: Context, private val listener: KeyboardActionLi
     override fun getSuggestedMinimumHeight() = 0
     override fun getSuggestedMinimumWidth() = 0
 
+    // draw the keyboard's own background image at its position, so the panel lines up with it
+    override fun draw(canvas: android.graphics.Canvas) {
+        val frame = rootView.findViewById<android.view.View>(R.id.main_keyboard_frame)
+        val image = frame?.takeIf { it !== this }?.background as? android.graphics.drawable.BitmapDrawable
+        if (image != null) {
+            if (background is android.graphics.drawable.BitmapDrawable) background = null
+            val own = IntArray(2).also { getLocationInWindow(it) }
+            val other = IntArray(2).also { frame.getLocationInWindow(it) }
+            canvas.save()
+            canvas.translate((other[0] - own[0]).toFloat(), (other[1] - own[1]).toFloat())
+            image.draw(canvas)
+            canvas.restore()
+        }
+        super.draw(canvas)
+    }
+
     init {
         themeColors.setBackground(this, ColorType.MAIN_BACKGROUND)
+        setWillNotDraw(false) // draw() must run even without an own background
         isClickable = true // don't let touches through to the keyboard below
         addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         render()
@@ -182,7 +199,8 @@ class QuickSettingsView(context: Context, private val listener: KeyboardActionLi
         val isNight = ResourceUtils.isNight(resources) && prefs.getBoolean(Settings.PREF_THEME_DAY_NIGHT, Defaults.PREF_THEME_DAY_NIGHT)
         val key = if (isNight) Settings.PREF_THEME_COLORS_NIGHT else Settings.PREF_THEME_COLORS
         val current = prefs.getString(key, if (isNight) Defaults.PREF_THEME_COLORS_NIGHT else Defaults.PREF_THEME_COLORS)
-        return listOf(back()) + KeyboardTheme.getAvailableDefaultColors(prefs, isNight).map { name ->
+        val names = KeyboardTheme.getExistingThemeNames(prefs) + KeyboardTheme.getAvailableDefaultColors(prefs, isNight)
+        return listOf(back()) + names.map { name ->
             Tile(name.getStringResourceOrName("theme_name_", context), null, name == current) {
                 prefs.edit { putString(key, name) }
                 reloadAndReturn(PAGE_COLORS)
