@@ -9,6 +9,7 @@ import android.content.res.TypedArray
 import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.PorterDuff
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
@@ -367,7 +368,7 @@ class DynamicColors(context: Context, override val themeStyle: String, override 
                         keyboardBackground = keyboardBackground!!.toBitmap(view.width, view.height).toDrawable(view.context.resources)
                         backgroundSetupDone = true
                     }
-                    view.background = keyboardBackground!!.constantState?.newDrawable(view.resources) ?: keyboardBackground // own copy, bounds are per drawable
+                    view.background = backgroundFor(view, keyboardBackground!!)
                 } else {
                     view.background.colorFilter = backgroundFilter
                 }
@@ -557,7 +558,7 @@ class DefaultColors (
                         keyboardBackground = keyboardBackground!!.toBitmap(view.width, view.height).toDrawable(view.context.resources)
                         backgroundSetupDone = true
                     }
-                    view.background = keyboardBackground!!.constantState?.newDrawable(view.resources) ?: keyboardBackground // own copy, bounds are per drawable
+                    view.background = backgroundFor(view, keyboardBackground!!)
                 } else {
                     view.background.colorFilter = backgroundFilter
                 }
@@ -613,7 +614,7 @@ class AllColors(private val colorMap: EnumMap<ColorType, Int>, override val them
                         keyboardBackground = keyboardBackground!!.toBitmap(view.width, view.height).toDrawable(view.context.resources)
                         backgroundSetupDone = true
                     }
-                    view.background = keyboardBackground!!.constantState?.newDrawable(view.resources) ?: keyboardBackground // own copy, bounds are per drawable
+                    view.background = backgroundFor(view, keyboardBackground!!)
                 } else {
                     setColor(view.background, color)
                 }
@@ -689,3 +690,18 @@ enum class ColorType {
 
 // this is not used any more, but we keep in case a colorMap does not get filled for whatever reason
 fun ColorType.default() = ColorUtils.setAlphaComponent(name.hashCode() and 0xffffff, 255)
+
+/** Draws the background image stretched to the view, without giving the view a minimum size like a BitmapDrawable does. */
+class BackgroundImageDrawable(val bitmap: android.graphics.Bitmap) : Drawable() {
+    private val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+    override fun draw(canvas: android.graphics.Canvas) { canvas.drawBitmap(bitmap, null, bounds, paint) }
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha; invalidateSelf() }
+    override fun setColorFilter(colorFilter: ColorFilter?) { paint.colorFilter = colorFilter; invalidateSelf() }
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+}
+
+// every view gets its own drawable, as bounds are per drawable
+private fun backgroundFor(view: View, background: Drawable): Drawable =
+    (background as? BitmapDrawable)?.bitmap?.let { BackgroundImageDrawable(it) }
+        ?: background.constantState?.newDrawable(view.resources) ?: background

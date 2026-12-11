@@ -48,9 +48,9 @@ class QuickSettingsView(context: Context, private val listener: KeyboardActionLi
     // draw the keyboard's own background image at its position, so the panel lines up with it
     override fun draw(canvas: android.graphics.Canvas) {
         val frame = rootView.findViewById<android.view.View>(R.id.main_keyboard_frame)
-        val image = frame?.takeIf { it !== this }?.background as? android.graphics.drawable.BitmapDrawable
+        val image = frame?.takeIf { it !== this }?.background as? helium314.keyboard.latin.common.BackgroundImageDrawable
         if (image != null) {
-            if (background is android.graphics.drawable.BitmapDrawable) background = null
+            if (background is helium314.keyboard.latin.common.BackgroundImageDrawable) background = null
             val own = IntArray(2).also { getLocationInWindow(it) }
             val other = IntArray(2).also { frame.getLocationInWindow(it) }
             canvas.save()
